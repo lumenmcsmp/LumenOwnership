@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.0
+- Repairing by combining is blocked while any input has an owner mark (crafting table, 2x2 grid, crafter and grindstone), because the repair erased the mark, also somebody else's. Nothing is consumed. Disenchanting a single marked item on the grindstone still works.
+
 ## 0.2.1
 - Fix: a marked shulker box that was placed and broken dropped an unmarked box (vanilla's loot table only copies name, contents and lock); the mark and its lore line are now kept.
 - Fix: the owner is recognised by UUID when marking, so a player who changed their account name no longer gets "already belongs to <old name>" on their own item.

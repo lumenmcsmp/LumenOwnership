@@ -7,6 +7,17 @@ import dev.lumenmc.ownership.net.OwnRequest;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.GrindstoneMenu;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.CrafterBlockEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -46,6 +57,87 @@ public class ServerTest implements ModInitializer {
         System.out.println("[ServerTest] " + (failed ? "FAILED" : "ALL OK"));
         server.halt(false);
         Runtime.getRuntime().halt(failed ? 1 : 0);
+    }
+
+    private static ItemStack worn(boolean marked, String owner) {
+        ItemStack s = new ItemStack(Items.DIAMOND_PICKAXE);
+        s.setDamageValue(1000);
+        if (marked) Ownership.mark(s, owner, UUID.randomUUID(), "Owner: " + owner);
+        return s;
+    }
+
+    /** The input is still there, unchanged. */
+    private static boolean kept(ItemStack in, ItemStack was) {
+        return in.getCount() == 1 && ItemStack.isSameItemSameComponents(in, was);
+    }
+
+    private void gridRepair(ServerPlayer p, AbstractContainerMenu menu, String where) {
+        for (int variant = 0; variant < 4; variant++) {
+            ItemStack x = worn((variant & 1) != 0, "A");
+            ItemStack y = worn((variant & 2) != 0, "B");
+            p.getInventory().clearContent();
+            menu.getSlot(1).set(x.copy());
+            menu.getSlot(2).set(y.copy());
+            ItemStack result = menu.getSlot(0).getItem();
+            if (variant == 0) {
+                check(result.is(Items.DIAMOND_PICKAXE) && result.getDamageValue() < 1000, where + ": unmarked items still repair");
+            } else {
+                check(result.isEmpty(), where + ": no repair result with marked input, variant " + variant);
+                menu.quickMoveStack(p, 0);
+                check(kept(menu.getSlot(1).getItem(), x) && kept(menu.getSlot(2).getItem(), y) && p.getInventory().isEmpty(),
+                        where + ": nothing consumed or produced, variant " + variant);
+            }
+            menu.getSlot(1).set(ItemStack.EMPTY);
+            menu.getSlot(2).set(ItemStack.EMPTY);
+        }
+    }
+
+    private void repairs(ServerLevel level, ServerPlayer p) {
+        System.out.println("[ServerTest] with lumenbackpacks=" + FabricLoader.getInstance().isModLoaded("lumenbackpacks")
+                + " lumenmirror=" + FabricLoader.getInstance().isModLoaded("lumenmirror"));
+        BlockPos at = new BlockPos(8, 100, 8);
+        gridRepair(p, new CraftingMenu(1, p.getInventory(), ContainerLevelAccess.create(level, at)), "crafting table");
+        gridRepair(p, p.inventoryMenu, "2x2 grid");
+
+        for (boolean marked : new boolean[] {false, true}) {
+            level.setBlock(at, Blocks.CRAFTER.defaultBlockState(), 3);
+            CrafterBlockEntity crafter = (CrafterBlockEntity) level.getBlockEntity(at);
+            ItemStack x = worn(false, "A");
+            ItemStack y = worn(marked, "B");
+            crafter.setItem(0, x.copy());
+            crafter.setItem(1, y.copy());
+            level.getBlockState(at).tick(level, at, level.getRandom());
+            if (marked) check(kept(crafter.getItem(0), x) && kept(crafter.getItem(1), y), "crafter: marked input is not repaired or consumed");
+            else check(crafter.getItem(0).isEmpty() && crafter.getItem(1).isEmpty(), "crafter: unmarked items still repair");
+            crafter.clearContent();
+            level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(5)).forEach(ItemEntity::discard);
+        }
+
+        GrindstoneMenu stone = new GrindstoneMenu(2, p.getInventory(), ContainerLevelAccess.create(level, at));
+        for (int variant = 0; variant < 4; variant++) {
+            ItemStack x = worn((variant & 1) != 0, "A");
+            ItemStack y = worn((variant & 2) != 0, "B");
+            p.getInventory().clearContent();
+            stone.getSlot(0).set(x.copy());
+            stone.getSlot(1).set(y.copy());
+            if (variant == 0) {
+                check(stone.getSlot(2).getItem().is(Items.DIAMOND_PICKAXE), "grindstone: unmarked items still combine");
+            } else {
+                check(stone.getSlot(2).getItem().isEmpty(), "grindstone: no result with marked input, variant " + variant);
+                stone.quickMoveStack(p, 2);
+                check(kept(stone.getSlot(0).getItem(), x) && kept(stone.getSlot(1).getItem(), y) && p.getInventory().isEmpty(),
+                        "grindstone: nothing consumed or produced, variant " + variant);
+            }
+            stone.getSlot(0).set(ItemStack.EMPTY);
+            stone.getSlot(1).set(ItemStack.EMPTY);
+        }
+        ItemStack enchanted = worn(true, "A");
+        enchanted.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.EFFICIENCY), 3);
+        stone.getSlot(0).set(enchanted);
+        ItemStack clean = stone.getSlot(2).getItem();
+        check("A".equals(Ownership.owner(clean)) && !clean.isEnchanted(), "grindstone: disenchanting one marked item still works and keeps the mark");
+        stone.getSlot(0).set(ItemStack.EMPTY);
     }
 
     private void run(MinecraftServer server) {
@@ -161,7 +253,7 @@ public class ServerTest implements ModInitializer {
         ItemStack ownedBox = new ItemStack(Items.SHULKER_BOX);
         Ownership.mark(ownedBox, p, true);
         ownedBox.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIAMOND, 3))));
-        net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(4, 100, 4);
+        BlockPos pos = new BlockPos(4, 100, 4);
         level.setBlock(pos, net.minecraft.world.level.block.Blocks.SHULKER_BOX.defaultBlockState(), 3);
         var be = level.getBlockEntity(pos);
         be.applyComponentsFromItemStack(ownedBox);
@@ -176,6 +268,8 @@ public class ServerTest implements ModInitializer {
         be2.applyComponentsFromItemStack(plainBox);
         check(net.minecraft.world.level.block.Block.getDrops(level.getBlockState(pos), level, pos, be2).stream().noneMatch(x -> Ownership.owner(x) != null), "unmarked shulker box drops unmarked");
         level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+
+        repairs(level, p);
 
         try {
             java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("lumenown");
