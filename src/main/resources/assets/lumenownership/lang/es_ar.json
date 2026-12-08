@@ -1,0 +1,10 @@
+{
+  "lumenownership.lore": "Dueño: %1$s",
+  "lumenownership.marked": "Ítem marcado como tuyo",
+  "lumenownership.cleared": "Marca de dueño quitada",
+  "lumenownership.empty": "Agarrá un ítem en la mano principal",
+  "lumenownership.already": "Ese ítem ya es de %1$s",
+  "lumenownership.none": "Ese ítem no tiene dueño",
+  "lumenownership.notyours": "Ese ítem es de %1$s, solo él (o un op) puede quitar la marca",
+  "lumenownership.disabled": "El comando está deshabilitado en este servidor"
+}

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "lumenownership-gametest",
+  "version": "1.0.0",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.lumenmc.ownership.gametest.ServerTest"]
+  },
+  "depends": {"lumenownership": "*"}
+}

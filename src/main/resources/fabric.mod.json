@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "lumenownership",
+  "version": "${version}",
+  "name": "LumenOwnership",
+  "description": "Items remember who they belong to. Pickups and crafts get your name on them (a lore line, so it shows without any client mod), and it survives stacking, chests, shulker boxes and backpacks. Nothing is locked. Server-side only.\n\nReport issues to: https://github.com/lumenmcsmp/LumenOwnership/issues",
+  "authors": [
+    "LumenMC"
+  ],
+  "contact": {
+    "homepage": "https://github.com/lumenmcsmp/LumenOwnership",
+    "sources": "https://github.com/lumenmcsmp/LumenOwnership",
+    "issues": "https://github.com/lumenmcsmp/LumenOwnership/issues"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.lumenmc.ownership.LumenOwnership"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.3-",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "mixins": [
+    "lumenownership.mixins.json"
+  ],
+  "icon": "assets/lumenownership/icon.png"
+}

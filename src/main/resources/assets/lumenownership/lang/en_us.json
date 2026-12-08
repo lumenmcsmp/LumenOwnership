@@ -1,0 +1,10 @@
+{
+  "lumenownership.lore": "Owner: %1$s",
+  "lumenownership.marked": "Item marked as yours",
+  "lumenownership.cleared": "Owner mark removed",
+  "lumenownership.empty": "Hold an item in your main hand",
+  "lumenownership.already": "That item already belongs to %1$s",
+  "lumenownership.none": "That item has no owner",
+  "lumenownership.notyours": "That item belongs to %1$s, only they (or an op) can clear it",
+  "lumenownership.disabled": "The command is disabled on this server"
+}
