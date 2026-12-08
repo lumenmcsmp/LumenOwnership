@@ -1,19 +1,21 @@
 package dev.lumenmc.ownership;
 
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.BlockItem;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
-import net.minecraft.world.level.block.ShulkerBoxBlock;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -47,11 +49,25 @@ public final class Ownership {
         return data.copyTag().getCompound(KEY).orElse(null);
     }
 
-    /** Whether automatic marking applies to this stack under the given scope. */
-    public static boolean eligible(ItemStack stack, boolean markAll) {
+    /** Whether the stack is a tool, weapon, armor piece or shulker box (see {@link Eligibility}). */
+    public static boolean eligible(ItemStack stack) {
         if (stack.isEmpty()) return false;
-        if (markAll) return true;
-        return stack.getMaxStackSize() == 1 || (stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof ShulkerBoxBlock);
+        String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        return Eligibility.eligible(id,
+                t -> stack.is(TagKey.create(Registries.ITEM, Identifier.parse(t))),
+                c -> {
+                    DataComponentType<?> type = BuiltInRegistries.DATA_COMPONENT_TYPE.getValue(Identifier.parse(c));
+                    return type != null && stack.has(type);
+                });
+    }
+
+    /** Whether this player may remove the mark: the owner, or an op. */
+    public static boolean mayClear(ServerPlayer player, ItemStack stack) {
+        String owner = owner(stack);
+        if (owner == null) return false;
+        UUID id = ownerId(stack);
+        return (id != null ? id.equals(player.getUUID()) : owner.equals(player.getGameProfile().name()))
+                || player.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
     }
 
     /** Marks the stack with the player as owner. Never overrides an existing owner. Returns true when it changed the stack. */
@@ -105,12 +121,5 @@ public final class Ownership {
 
     private static Component loreLine(String text) {
         return Component.literal(text).withStyle(s -> s.withItalic(false).withColor(0xAAAAAA));
-    }
-
-    /** Auto-mark entry point used by the mixins. */
-    public static void autoMark(ItemStack stack, ServerPlayer player, boolean allowed) {
-        Config c = Config.INSTANCE;
-        if (!c.enabled || !allowed || !eligible(stack, c.markAll())) return;
-        mark(stack, player, c.addLore);
     }
 }

@@ -3,7 +3,7 @@
   "id": "lumenownership",
   "version": "${version}",
   "name": "LumenOwnership",
-  "description": "Items remember who they belong to. Pickups and crafts get your name on them (a lore line, so it shows without any client mod), and it survives stacking, chests, shulker boxes and backpacks. Nothing is locked. Server-side only.\n\nReport issues to: https://github.com/lumenmcsmp/LumenOwnership/issues",
+  "description": "Mark your tools, armor and shulker boxes as yours from the inventory screen. The item shows \"Owner: <name>\" in its tooltip and the mark survives stacking, chests, shulker boxes and backpacks. Nothing is locked. Opt-in; needs the mod on the server, and on the client to use the button.\n\nReport issues to: https://github.com/lumenmcsmp/LumenOwnership/issues",
   "authors": [
     "LumenMC"
   ],
@@ -17,6 +17,9 @@
   "entrypoints": {
     "main": [
       "dev.lumenmc.ownership.LumenOwnership"
+    ],
+    "client": [
+      "dev.lumenmc.ownership.client.LumenOwnershipClient"
     ]
   },
   "depends": {
@@ -24,6 +27,9 @@
     "minecraft": "~26.3-",
     "java": ">=25",
     "fabric-api": "*"
+  },
+  "recommends": {
+    "lumenui": ">=0.3.0"
   },
   "mixins": [
     "lumenownership.mixins.json"

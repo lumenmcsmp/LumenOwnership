@@ -5,32 +5,27 @@ LumenOwnership
 
 **Report issues to:** https://github.com/lumenmcsmp/LumenOwnership/issues
 
-Items remember who they belong to, so your pickaxe does not get lost in the wrong chest. When you pick up or craft an item it gets your name on it, shown in the tooltip as "Owner: <name>" ("Dueño: <name>" in Spanish).
+Mark your tools, armor and shulker boxes as yours so they do not get lost in the wrong chest. The marked item shows "Owner: <name>" ("Dueño: <name>" in Spanish) in its tooltip.
 
-- **Server-side only.** Vanilla clients work; players install nothing. The name is a lore line, written in the language of the player who got the mark (any `es_*` is Spanish).
-- The owner is stored in the item's custom data, so it survives chests, shulker boxes, backpacks, drops and restarts. Identical items with the same owner still stack; items with different owners (or an owner and none) do not.
-- **Nothing is locked.** Anyone can use or take a marked item. It is only a visible mark.
-- Marking is automatic on pickup from the ground and on taking a craft result (click or shift-click). An existing owner is never overridden, so taking a friend's item from a chest does not make it yours.
-- By default only "valuable" items are marked: anything that does not stack (tools, armor, ...) and shulker boxes. `scope: "all"` marks everything (stacks of cobblestone then only merge with your own cobblestone).
-- Optional command: hold an item and run `/lumenownership mark` (alias `/own mark`) to claim it, or `/own clear` to remove the mark (only the owner or an op).
+- **Opt-in.** Nothing is marked automatically. Open the inventory, press the flag button on the left of the window, and in the small screen press Mark or Unmark next to the item. The button can be hidden or moved with LumenUI (Mod Menu, LumenUI, "Screen buttons").
+- **Which items:** tools and weapons (pickaxe, shovel, axe, hoe, sword, spear, trident, mace, bow, crossbow, fishing rod, shears, shield, flint and steel, and anything with the tool/weapon/blocks-attacks component), armor (the head, chest, leg and foot armor tags, plus the elytra, which sits in the chestplate slot) and shulker boxes. Horse/wolf armor, heads and pumpkins are not included. The rule is `Eligibility` (a pure function with unit tests).
+- **Nothing is locked.** Anyone can use or take a marked item; it is a visible mark only.
+- **Rules (checked by the server):** the item must be eligible and in your inventory (main, armor or offhand slot), an existing owner is never overridden, and only the owner or an op (permission level 2) can remove a mark.
+- The owner is stored in the item's custom data plus a lore line, so it survives chests, shulker boxes, backpacks, drops and restarts. Identical items with the same owner still stack; different owners do not.
+- The lore line is written in the language of the player who marked it (any `es_*` is Spanish). Feedback messages follow each player's own language.
+- **Client + server.** The server needs the mod; players need it on the client to use the button (the packet channel is `lumenownership:own_v2`, so old versions stay inert). A server without the mod just shows a notice. LumenUI is optional.
+- **Command (off by default):** set `allowCommand` to `true` and `/lumenownership mark` or `/own clear` act on the item in your main hand. This also works for players without the mod.
 
 ## Config
-`config/lumenownership.json`, read when the server starts:
+`config/lumenownership.json` on the server, read at start:
 
 | Option | Default | Meaning |
 |---|---|---|
-| `enabled` | `true` | Master switch for automatic marking |
-| `markOnPickup` | `true` | Mark items picked up from the ground |
-| `markOnCraft` | `true` | Mark crafting results |
-| `scope` | `"valuable"` | `"valuable"` (non-stackable items and shulker boxes) or `"all"` |
+| `enabled` | `true` | Master switch (when false nobody can mark or unmark) |
 | `addLore` | `true` | Add the "Owner: name" lore line (without it the owner is stored but not shown) |
-| `allowCommand` | `true` | Allow `/lumenownership mark|clear` |
-
-## Notes
-- The lore line is real item data, so it is also visible in anvils and to other mods; clearing removes it.
-- Items already in the world are not marked retroactively; use the command or pick them up again from the ground.
+| `allowCommand` | `false` | Enable `/lumenownership` (alias `/own`) |
 
 ## Build
-`./gradlew build`. Headless test with a real tick loop: `./gradlew runServerTest`.
+`./gradlew build` (put `lumenui-0.3.0+26.3.jar` in `libs/` first; it is not committed). Headless test with a real tick loop: `./gradlew runServerTest`.
 
 License: MIT.

@@ -1,7 +1,9 @@
 package dev.lumenmc.ownership.gametest;
 
 import dev.lumenmc.ownership.Config;
+import dev.lumenmc.ownership.OwnService;
 import dev.lumenmc.ownership.Ownership;
+import dev.lumenmc.ownership.net.OwnRequest;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -10,8 +12,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.inventory.ResultSlot;
-import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -19,7 +19,7 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import java.util.List;
 import java.util.UUID;
 
-/** Headless server test (gradle runServerTest): marking, stacking, containers, real pickup and craft hooks. */
+/** Headless server test (gradle runServerTest): marking, stacking, containers, eligibility, the request handler. */
 public class ServerTest implements ModInitializer {
     private int ticks;
     private boolean failed;
@@ -54,7 +54,7 @@ public class ServerTest implements ModInitializer {
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         String me = p.getGameProfile().name();
         Config c = Config.INSTANCE;
-        c.enabled = true; c.markOnPickup = true; c.markOnCraft = true; c.addLore = true; c.scope = "valuable";
+        c.enabled = true; c.addLore = true;
 
         // 1) manual mark: owner, lore, no override, clear
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
@@ -91,57 +91,60 @@ public class ServerTest implements ModInitializer {
         ItemStack loaded = ItemStack.CODEC.parse(level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), nbt).getOrThrow();
         check(me.equals(Ownership.owner(loaded)) && ItemStack.isSameItemSameComponents(loaded, pick), "owner survives save/load");
 
-        // 4) real pickup: unstackable gets marked, cobblestone does not (valuable scope), "all" marks it
+        // 4) eligibility on real items
+        check(Ownership.eligible(new ItemStack(Items.DIAMOND_PICKAXE)), "pickaxe eligible");
+        check(Ownership.eligible(new ItemStack(Items.NETHERITE_SWORD)), "sword eligible");
+        check(Ownership.eligible(new ItemStack(Items.BOW)) && Ownership.eligible(new ItemStack(Items.CROSSBOW)), "bow and crossbow eligible");
+        check(Ownership.eligible(new ItemStack(Items.TRIDENT)) && Ownership.eligible(new ItemStack(Items.MACE)), "trident and mace eligible");
+        check(Ownership.eligible(new ItemStack(Items.FISHING_ROD)) && Ownership.eligible(new ItemStack(Items.SHEARS)), "rod and shears eligible");
+        check(Ownership.eligible(new ItemStack(Items.SHIELD)) && Ownership.eligible(new ItemStack(Items.FLINT_AND_STEEL)), "shield and flint eligible");
+        check(Ownership.eligible(new ItemStack(Items.IRON_CHESTPLATE)) && Ownership.eligible(new ItemStack(Items.DIAMOND_BOOTS)), "armor eligible");
+        check(Ownership.eligible(new ItemStack(Items.ELYTRA)), "elytra eligible");
+        check(Ownership.eligible(new ItemStack(Items.SHULKER_BOX)), "shulker boxes eligible");
+        check(!Ownership.eligible(new ItemStack(Items.COBBLESTONE)) && !Ownership.eligible(new ItemStack(Items.CARVED_PUMPKIN))
+                && !Ownership.eligible(new ItemStack(Items.TOTEM_OF_UNDYING)) && !Ownership.eligible(new ItemStack(Items.DIAMOND))
+                && !Ownership.eligible(ItemStack.EMPTY), "other items not eligible");
+
+        // 5) no automatic marking: pickups and crafts leave items alone
         p.getInventory().clearContent();
         p.setPos(0.5, 100, 0.5);
         ItemEntity e1 = new ItemEntity(level, 0.5, 100, 0.5, new ItemStack(Items.IRON_AXE));
         e1.setPickUpDelay(0);
         e1.playerTouch(p);
-        check(e1.isRemoved() || e1.getItem().isEmpty(), "the axe was picked up");
-        check(p.getInventory().contains(s -> s.is(Items.IRON_AXE) && me.equals(Ownership.owner(s))), "picked-up axe is marked");
-        ItemEntity e2 = new ItemEntity(level, 0.5, 100, 0.5, new ItemStack(Items.COBBLESTONE, 5));
-        e2.setPickUpDelay(0);
-        e2.playerTouch(p);
-        check(p.getInventory().contains(s -> s.is(Items.COBBLESTONE) && Ownership.owner(s) == null), "cobblestone stays unmarked in valuable scope");
-        c.scope = "all";
-        ItemEntity e3 = new ItemEntity(level, 0.5, 100, 0.5, new ItemStack(Items.DIRT, 5));
-        e3.setPickUpDelay(0);
-        e3.playerTouch(p);
-        check(p.getInventory().contains(s -> s.is(Items.DIRT) && me.equals(Ownership.owner(s))), "scope=all marks dirt");
-        c.scope = "valuable";
-        ItemEntity e4 = new ItemEntity(level, 0.5, 100, 0.5, new ItemStack(Items.GOLDEN_AXE));
-        e4.setPickUpDelay(20);
-        e4.playerTouch(p);
-        check(Ownership.owner(e4.getItem()) == null, "item still in pickup delay is not marked");
-        c.markOnPickup = false;
-        ItemEntity e5 = new ItemEntity(level, 0.5, 100, 0.5, new ItemStack(Items.GOLDEN_AXE));
-        e5.setPickUpDelay(0);
-        e5.playerTouch(p);
-        check(p.getInventory().contains(s -> s.is(Items.GOLDEN_AXE) && Ownership.owner(s) == null), "markOnPickup=false leaves it alone");
-        c.markOnPickup = true;
-
-        // 5) craft hooks (normal click via ResultSlot.onTake, shift-click via Item.onCraftedBy)
+        check(p.getInventory().contains(s -> s.is(Items.IRON_AXE) && Ownership.owner(s) == null), "picked-up axe stays unmarked");
         ItemStack crafted = new ItemStack(Items.IRON_SWORD);
-        var inv = new net.minecraft.world.inventory.ResultContainer();
-        ResultSlot slot = new ResultSlot(p, new TransientCraftingContainer(new net.minecraft.world.inventory.AbstractContainerMenu(null, 0) {
-            @Override public ItemStack quickMoveStack(net.minecraft.world.entity.player.Player pl, int i) { return ItemStack.EMPTY; }
-            @Override public boolean stillValid(net.minecraft.world.entity.player.Player pl) { return true; }
-        }, 3, 3), inv, 0, 0, 0);
-        slot.onTake(p, crafted);
-        check(me.equals(Ownership.owner(crafted)), "craft click marks the result");
-        ItemStack crafted2 = new ItemStack(Items.IRON_SWORD);
-        crafted2.getItem().onCraftedBy(crafted2, p);
-        check(me.equals(Ownership.owner(crafted2)), "shift-craft hook marks the result");
-        c.markOnCraft = false;
-        ItemStack crafted3 = new ItemStack(Items.IRON_SWORD);
-        crafted3.getItem().onCraftedBy(crafted3, p);
-        check(Ownership.owner(crafted3) == null, "markOnCraft=false leaves it alone");
+        crafted.getItem().onCraftedBy(crafted, p);
+        check(Ownership.owner(crafted) == null, "crafted sword stays unmarked");
 
-        // 6) master switch
-        c.enabled = false; c.markOnCraft = true;
-        ItemStack off = new ItemStack(Items.IRON_SWORD);
-        off.getItem().onCraftedBy(off, p);
-        check(Ownership.owner(off) == null, "enabled=false: no automatic marking");
+        // 6) the request handler: mark / clear / rejections
+        var inv = p.getInventory();
+        inv.clearContent();
+        inv.setItem(3, new ItemStack(Items.DIAMOND_PICKAXE));
+        inv.setItem(4, new ItemStack(Items.COBBLESTONE, 64));
+        inv.setItem(36, new ItemStack(Items.IRON_HELMET));
+        inv.setItem(5, new ItemStack(Items.DIAMOND_AXE));
+        Ownership.mark(inv.getItem(5), "Someone", UUID.randomUUID(), "Owner: Someone");
         c.enabled = true;
+        check(OwnService.handle(p, OwnRequest.MARK, 3) == OwnService.Result.MARKED && me.equals(Ownership.owner(inv.getItem(3))), "payload marks an eligible item");
+        check(inv.getItem(3).get(DataComponents.LORE) != null, "marked item has the lore line");
+        check(OwnService.handle(p, OwnRequest.MARK, 3) == OwnService.Result.ALREADY_YOURS, "marking twice is a no-op");
+        check(OwnService.handle(p, OwnRequest.MARK, 36) == OwnService.Result.MARKED, "armor slot can be marked");
+        check(OwnService.handle(p, OwnRequest.MARK, 4) == OwnService.Result.NOT_ELIGIBLE && Ownership.owner(inv.getItem(4)) == null, "ineligible item rejected");
+        check(OwnService.handle(p, OwnRequest.MARK, 5) == OwnService.Result.OWNED_BY_OTHER && "Someone".equals(Ownership.owner(inv.getItem(5))), "never overrides another owner");
+        check(OwnService.handle(p, OwnRequest.CLEAR, 5) == OwnService.Result.NOT_YOURS && "Someone".equals(Ownership.owner(inv.getItem(5))), "non-op cannot clear another owner");
+        check(OwnService.handle(p, OwnRequest.MARK, 20) == OwnService.Result.EMPTY, "empty slot rejected");
+        check(OwnService.handle(p, OwnRequest.MARK, 41) == OwnService.Result.BAD_REQUEST && OwnService.handle(p, OwnRequest.MARK, -1) == OwnService.Result.BAD_REQUEST, "slot out of range rejected");
+        check(OwnService.handle(p, 7, 3) == OwnService.Result.BAD_REQUEST, "unknown action rejected");
+        check(OwnService.handle(p, OwnRequest.CLEAR, 4) == OwnService.Result.NO_OWNER, "clearing an unowned item says so");
+        check(OwnService.handle(p, OwnRequest.CLEAR, 3) == OwnService.Result.CLEARED && Ownership.owner(inv.getItem(3)) == null, "owner can clear");
+        check(inv.getItem(3).get(DataComponents.LORE) == null, "clear removes the lore line");
+        var nid = new net.minecraft.server.players.NameAndId(p.getGameProfile());
+        server.getPlayerList().op(nid);
+        check(OwnService.handle(p, OwnRequest.CLEAR, 5) == OwnService.Result.CLEARED, "an op can clear another owner's mark");
+        server.getPlayerList().deop(nid);
+        c.enabled = false;
+        check(OwnService.handle(p, OwnRequest.MARK, 3) == OwnService.Result.DISABLED && Ownership.owner(inv.getItem(3)) == null, "enabled=false: payload ignored");
+        c.enabled = true;
+        check(!c.allowCommand, "command is off by default");
     }
 }

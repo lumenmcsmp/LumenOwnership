@@ -2,10 +2,8 @@
   "required": true,
   "package": "dev.lumenmc.ownership.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [
-    "ItemEntityMixin",
-    "ItemMixin",
-    "ResultSlotMixin"
+  "client": [
+    "AbstractContainerScreenAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
