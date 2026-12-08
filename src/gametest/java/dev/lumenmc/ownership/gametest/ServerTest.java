@@ -146,5 +146,51 @@ public class ServerTest implements ModInitializer {
         check(OwnService.handle(p, OwnRequest.MARK, 3) == OwnService.Result.DISABLED && Ownership.owner(inv.getItem(3)) == null, "enabled=false: payload ignored");
         c.enabled = true;
         check(!c.allowCommand, "command is off by default");
+
+        // 7) marks survive on armor/offhand slots, renamed owners, placed-and-broken shulker boxes, config files
+        inv.clearContent();
+        inv.setItem(36, new ItemStack(Items.IRON_HELMET));
+        inv.setItem(40, new ItemStack(Items.SHIELD));
+        check(OwnService.handle(p, OwnRequest.MARK, 36) == OwnService.Result.MARKED && me.equals(Ownership.owner(inv.getItem(36))), "armor slot stack really carries the mark");
+        check(OwnService.handle(p, OwnRequest.MARK, 40) == OwnService.Result.MARKED && me.equals(Ownership.owner(inv.getItem(40))), "offhand stack really carries the mark");
+        inv.setItem(6, new ItemStack(Items.IRON_PICKAXE));
+        Ownership.mark(inv.getItem(6), "OldName", p.getUUID(), "Owner: OldName");
+        check(OwnService.handle(p, OwnRequest.MARK, 6) == OwnService.Result.ALREADY_YOURS, "owner with a changed name still recognises their item");
+        check(OwnService.handle(p, OwnRequest.CLEAR, 6) == OwnService.Result.CLEARED, "owner with a changed name can unmark");
+
+        ItemStack ownedBox = new ItemStack(Items.SHULKER_BOX);
+        Ownership.mark(ownedBox, p, true);
+        ownedBox.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIAMOND, 3))));
+        net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(4, 100, 4);
+        level.setBlock(pos, net.minecraft.world.level.block.Blocks.SHULKER_BOX.defaultBlockState(), 3);
+        var be = level.getBlockEntity(pos);
+        be.applyComponentsFromItemStack(ownedBox);
+        var drops = net.minecraft.world.level.block.Block.getDrops(level.getBlockState(pos), level, pos, be);
+        ItemStack dropped = drops.stream().filter(x -> x.is(Items.SHULKER_BOX)).findFirst().orElseThrow();
+        check(me.equals(Ownership.owner(dropped)) && dropped.get(DataComponents.LORE) != null, "placed and broken shulker box keeps its owner mark");
+        check(dropped.get(DataComponents.CONTAINER) != null && dropped.get(DataComponents.CONTAINER).nonEmptyItemCopyStream().count() == 1, "shulker contents still drop with it");
+        level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        ItemStack plainBox = new ItemStack(Items.SHULKER_BOX);
+        level.setBlock(pos, net.minecraft.world.level.block.Blocks.SHULKER_BOX.defaultBlockState(), 3);
+        var be2 = level.getBlockEntity(pos);
+        be2.applyComponentsFromItemStack(plainBox);
+        check(net.minecraft.world.level.block.Block.getDrops(level.getBlockState(pos), level, pos, be2).stream().noneMatch(x -> Ownership.owner(x) != null), "unmarked shulker box drops unmarked");
+        level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+
+        try {
+            java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("lumenown");
+            java.nio.file.Path bad = dir.resolve("bad.json");
+            java.nio.file.Files.writeString(bad, "{ not json");
+            Config cb = Config.loadFrom(bad);
+            check(cb.enabled && !cb.allowCommand && "{ not json".equals(java.nio.file.Files.readString(bad)), "broken config: defaults in memory, user's file untouched");
+            java.nio.file.Path old = dir.resolve("old.json");
+            java.nio.file.Files.writeString(old, "{\"enabled\":false,\"markOnPickup\":true,\"scope\":\"all\"}");
+            Config co = Config.loadFrom(old);
+            check(!co.enabled && java.nio.file.Files.readString(dir.resolve("old.json.bak")).contains("markOnPickup"), "0.1.0 config is backed up and its values kept");
+            java.nio.file.Path none = dir.resolve("none.json");
+            check(Config.loadFrom(none).enabled && java.nio.file.Files.exists(none), "missing config is created with defaults");
+        } catch (java.io.IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 }

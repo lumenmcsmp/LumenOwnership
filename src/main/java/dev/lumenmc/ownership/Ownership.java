@@ -61,12 +61,18 @@ public final class Ownership {
                 });
     }
 
-    /** Whether this player may remove the mark: the owner, or an op. */
-    public static boolean mayClear(ServerPlayer player, ItemStack stack) {
+    /** Whether the stack's owner is this player: by UUID (so a renamed account still owns its items), by name only for marks without a UUID. */
+    public static boolean isOwner(ServerPlayer player, ItemStack stack) {
         String owner = owner(stack);
         if (owner == null) return false;
         UUID id = ownerId(stack);
-        return (id != null ? id.equals(player.getUUID()) : owner.equals(player.getGameProfile().name()))
+        return id != null ? id.equals(player.getUUID()) : owner.equals(player.getGameProfile().name());
+    }
+
+    /** Whether this player may remove the mark: the owner, or an op. */
+    public static boolean mayClear(ServerPlayer player, ItemStack stack) {
+        if (owner(stack) == null) return false;
+        return isOwner(player, stack)
                 || player.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
     }
 

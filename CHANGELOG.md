@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+- Fix: a marked shulker box that was placed and broken dropped an unmarked box (vanilla's loot table only copies name, contents and lock); the mark and its lore line are now kept.
+- Fix: the owner is recognised by UUID when marking, so a player who changed their account name no longer gets "already belongs to <old name>" on their own item.
+- Fix: a broken `lumenownership.json` is no longer overwritten with defaults (it is left as is and a warning is logged); a 0.1.0 config with the removed keys is copied to `lumenownership.json.bak` first.
+- Requests from a player who already disconnected are ignored.
+
 ## 0.2.0
 - Marking is now opt-in: no automatic mark on pickup or craft (removed `markOnPickup`, `markOnCraft`, `scope` and their mixins).
 - Only tools/weapons, armor (elytra included) and shulker boxes can be marked.

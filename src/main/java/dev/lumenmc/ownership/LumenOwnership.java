@@ -4,11 +4,15 @@ import com.mojang.brigadier.CommandDispatcher;
 import dev.lumenmc.ownership.net.OwnRequest;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 
@@ -20,10 +24,18 @@ public final class LumenOwnership implements ModInitializer {
         PayloadTypeRegistry.serverboundPlay().register(OwnRequest.TYPE, OwnRequest.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(OwnRequest.TYPE, (payload, context) -> {
             ServerPlayer p = context.player();
-            context.server().execute(() -> respond(p, OwnService.handle(p, payload.action(), payload.slot()),
-                    payload.slot() >= 0 && payload.slot() < OwnService.SLOTS ? Ownership.owner(p.getInventory().getItem(payload.slot())) : null));
+            context.server().execute(() -> { if (!p.hasDisconnected()) respond(p, OwnService.handle(p, payload.action(), payload.slot()),
+                    payload.slot() >= 0 && payload.slot() < OwnService.SLOTS ? Ownership.owner(p.getInventory().getItem(payload.slot())) : null); });
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> register(dispatcher));
+        // Vanilla's shulker box loot table only copies name/contents/lock, so a placed and broken box would lose its owner mark.
+        LootTableEvents.MODIFY.register((key, table, source, registries) -> {
+            String path = key.identifier().getPath();
+            if (key.identifier().getNamespace().equals("minecraft") && path.startsWith("blocks/") && path.endsWith("shulker_box")) {
+                table.modifyPools(pool -> pool.apply(CopyComponentsFunction.copyComponentsFromBlockEntity(LootContextParams.BLOCK_ENTITY)
+                        .include(DataComponents.CUSTOM_DATA).include(DataComponents.LORE)));
+            }
+        });
     }
 
     private static void register(CommandDispatcher<CommandSourceStack> d) {

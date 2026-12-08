@@ -42,7 +42,7 @@ public final class OwnService {
         String owner = Ownership.owner(stack);
         if (action == OwnRequest.MARK) {
             if (!Ownership.eligible(stack)) return Result.NOT_ELIGIBLE;
-            if (owner != null) return owner.equals(player.getGameProfile().name()) ? Result.ALREADY_YOURS : Result.OWNED_BY_OTHER;
+            if (owner != null) return Ownership.isOwner(player, stack) ? Result.ALREADY_YOURS : Result.OWNED_BY_OTHER;
             Ownership.mark(stack, player, Config.INSTANCE.addLore);
             player.containerMenu.broadcastChanges();
             return Result.MARKED;
