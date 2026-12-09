@@ -24,10 +24,11 @@ public class LumenOwnershipClient implements ClientModInitializer {
             Button b = Button.builder(Component.literal("⚑"), x -> client.setScreenAndShow(new OwnershipScreen(screen)))
                     .bounds(0, 0, W, W).build();
             b.setTooltip(Tooltip.create(Component.translatable("lumenownership.button.tip")));
-            UiButtons.add(screen, LumenOwnership.MODID + ":open", "lumenownership.screen_button.open", b, () -> {
-                AbstractContainerScreenAccessor win = (AbstractContainerScreenAccessor) screen;
-                return new int[]{Math.max(2, win.lumenownership$leftPos() - W - 2), win.lumenownership$topPos() + 4};
-            });
+            AbstractContainerScreenAccessor win = (AbstractContainerScreenAccessor) screen;
+            UiButtons.addStacked(screen, LumenOwnership.MODID + ":open", "lumenownership.screen_button.open", b,
+                    () -> new int[]{Math.max(2, win.lumenownership$leftPos() - W - 2), win.lumenownership$topPos()},
+                    () -> new int[]{Math.max(2, win.lumenownership$leftPos() - W - 2), win.lumenownership$topPos() + 4},
+                    200);
         });
     }
 

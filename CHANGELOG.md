@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1
+- The Owner button joins LumenUI 0.4.0's button column, so it no longer sits on top of other buttons.
+
 ## 0.3.0
 - Repairing by combining is blocked while any input has an owner mark (crafting table, 2x2 grid, crafter and grindstone), because the repair erased the mark, also somebody else's. Nothing is consumed. Disenchanting a single marked item on the grindstone still works.
 

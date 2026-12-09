@@ -26,6 +26,6 @@ Mark your tools, armor and shulker boxes as yours so they do not get lost in the
 | `allowCommand` | `false` | Enable `/lumenownership` (alias `/own`) |
 
 ## Build
-`./gradlew build` (put `lumenui-0.3.0+26.3.jar` in `libs/` first; it is not committed). Headless test with a real tick loop: `./gradlew runServerTest`.
+`./gradlew build` (put `lumenui-0.4.0+26.3.jar` in `libs/` first; it is not committed). Headless test with a real tick loop: `./gradlew runServerTest`.
 
 License: MIT.
