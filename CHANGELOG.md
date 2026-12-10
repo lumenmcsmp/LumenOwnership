@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Every command now starts with `/lumen` (see the README); the old short names and aliases were removed.
+
 ## 0.3.1
 - The Owner button joins LumenUI 0.4.0's button column, so it no longer sits on top of other buttons.
 

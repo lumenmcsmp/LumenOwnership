@@ -17,7 +17,7 @@ public final class Config {
     public boolean enabled = true;
     /** Add a "Owner: name" lore line so the owner shows in the tooltip of any client. */
     public boolean addLore = true;
-    /** Allow /lumenownership (alias /own) to mark or unmark the item in hand. Off by default: marking is done from the inventory screen. */
+    /** Allow /lumenownership (alias /lumenownership) to mark or unmark the item in hand. Off by default: marking is done from the inventory screen. */
     public boolean allowCommand = false;
 
     private static Config load() {

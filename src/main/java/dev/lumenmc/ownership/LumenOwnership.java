@@ -42,8 +42,7 @@ public final class LumenOwnership implements ModInitializer {
         var root = Commands.literal("lumenownership")
                 .then(Commands.literal("mark").executes(ctx -> run(ctx.getSource().getPlayerOrException(), OwnRequest.MARK)))
                 .then(Commands.literal("clear").executes(ctx -> run(ctx.getSource().getPlayerOrException(), OwnRequest.CLEAR)));
-        var node = d.register(root);
-        d.register(Commands.literal("own").redirect(node));
+        d.register(root);
     }
 
     /** The optional command, off unless config allowCommand is true. Acts on the main-hand item. */
