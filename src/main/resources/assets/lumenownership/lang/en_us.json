@@ -19,5 +19,10 @@
   "lumenownership.screen.empty": "No tools, armor or shulker boxes in your inventory",
   "lumenownership.screen.unowned": "No owner",
   "lumenownership.screen.owned_by": "Owner: %1$s",
-  "lumenownership.no_server": "This server does not have LumenOwnership"
+  "lumenownership.no_server": "This server does not have LumenOwnership",
+  "lumenownership.menu.title": "Item owners",
+  "lumenownership.menu.unowned": "No owner",
+  "lumenownership.menu.owned_by": "Owner: %1$s",
+  "lumenownership.menu.click_mark": "Click to mark it as yours",
+  "lumenownership.menu.click_clear": "Click to remove the mark"
 }

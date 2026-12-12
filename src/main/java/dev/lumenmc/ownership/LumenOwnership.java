@@ -40,9 +40,19 @@ public final class LumenOwnership implements ModInitializer {
 
     private static void register(CommandDispatcher<CommandSourceStack> d) {
         var root = Commands.literal("lumenownership")
+                .executes(ctx -> openMenu(ctx.getSource().getPlayerOrException()))
                 .then(Commands.literal("mark").executes(ctx -> run(ctx.getSource().getPlayerOrException(), OwnRequest.MARK)))
                 .then(Commands.literal("clear").executes(ctx -> run(ctx.getSource().getPlayerOrException(), OwnRequest.CLEAR)));
         d.register(root);
+    }
+
+    /** Opens the chest menu; same switches as the command. */
+    static int openMenu(ServerPlayer p) {
+        if (!Config.INSTANCE.allowCommand || !Config.INSTANCE.enabled) {
+            OwnService.tell(p, OwnService.Result.DISABLED, null);
+            return 0;
+        }
+        return OwnershipMenu.open(p);
     }
 
     /** The optional command, off unless config allowCommand is true. Acts on the main-hand item. */

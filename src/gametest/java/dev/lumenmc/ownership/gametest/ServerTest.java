@@ -2,6 +2,7 @@ package dev.lumenmc.ownership.gametest;
 
 import dev.lumenmc.ownership.Config;
 import dev.lumenmc.ownership.OwnService;
+import dev.lumenmc.ownership.OwnershipMenu;
 import dev.lumenmc.ownership.Ownership;
 import dev.lumenmc.ownership.net.OwnRequest;
 import net.fabricmc.api.ModInitializer;
@@ -268,6 +269,23 @@ public class ServerTest implements ModInitializer {
         be2.applyComponentsFromItemStack(plainBox);
         check(net.minecraft.world.level.block.Block.getDrops(level.getBlockState(pos), level, pos, be2).stream().noneMatch(x -> Ownership.owner(x) != null), "unmarked shulker box drops unmarked");
         level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+
+        // the chest menu: a click marks, a second click clears, nothing can be taken out
+        {
+            p.getInventory().clearContent();
+            ItemStack menuPick = new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
+            p.getInventory().setItem(3, menuPick);
+            p.getInventory().setItem(4, new ItemStack(net.minecraft.world.item.Items.DIRT));
+            OwnershipMenu menu = OwnershipMenu.create(1, p.getInventory(), p);
+            check(!menu.getContainer().getItem(0).isEmpty() && menu.getContainer().getItem(1).isEmpty(), "menu: only the markable item is listed");
+            menu.clicked(0, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+            check(Ownership.isOwner(p, p.getInventory().getItem(3)), "menu: a click marks the real item");
+            menu.clicked(0, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+            check(Ownership.owner(p.getInventory().getItem(3)) == null, "menu: a second click clears it");
+            menu.clicked(0, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, p);
+            check(menu.getCarried().isEmpty() && Ownership.owner(p.getInventory().getItem(3)) == null, "menu: shift click does nothing");
+            p.getInventory().clearContent();
+        }
 
         repairs(level, p);
 

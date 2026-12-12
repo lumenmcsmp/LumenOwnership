@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.0
+- `/lumenownership` opens a chest menu (works without the client mod) with every markable item in your inventory: click one to mark it as yours, click again to remove the mark. Same switches as the command (`allowCommand`).
+
 ## 0.4.0
 - Every command now starts with `/lumen` (see the README); the old short names and aliases were removed.
 

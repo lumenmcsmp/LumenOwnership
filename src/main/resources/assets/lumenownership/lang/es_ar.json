@@ -19,5 +19,10 @@
   "lumenownership.screen.empty": "No tenés herramientas, armaduras ni shulker boxes en el inventario",
   "lumenownership.screen.unowned": "Sin dueño",
   "lumenownership.screen.owned_by": "Dueño: %1$s",
-  "lumenownership.no_server": "Este servidor no tiene LumenOwnership"
+  "lumenownership.no_server": "Este servidor no tiene LumenOwnership",
+  "lumenownership.menu.title": "Dueños de ítems",
+  "lumenownership.menu.unowned": "Sin dueño",
+  "lumenownership.menu.owned_by": "Dueño: %1$s",
+  "lumenownership.menu.click_mark": "Click para marcarlo como tuyo",
+  "lumenownership.menu.click_clear": "Click para quitar la marca"
 }
