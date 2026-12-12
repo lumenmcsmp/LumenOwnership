@@ -39,11 +39,11 @@ public final class LumenOwnership implements ModInitializer {
     }
 
     private static void register(CommandDispatcher<CommandSourceStack> d) {
-        var root = Commands.literal("lumenownership")
+        var root = Commands.literal("ownership")
                 .executes(ctx -> openMenu(ctx.getSource().getPlayerOrException()))
                 .then(Commands.literal("mark").executes(ctx -> run(ctx.getSource().getPlayerOrException(), OwnRequest.MARK)))
                 .then(Commands.literal("clear").executes(ctx -> run(ctx.getSource().getPlayerOrException(), OwnRequest.CLEAR)));
-        d.register(root);
+        d.register(Commands.literal("lumen").then(root));
     }
 
     /** Opens the chest menu; same switches as the command. */

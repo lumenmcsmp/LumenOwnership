@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.0
+- Commands: everything the mod offers now hangs from the single `/lumen` root (see the table in LumenMC `docs/COMANDOS.md`). The old `/lumen*` roots are gone, with no aliases.
+
 ## 0.5.0
 - `/lumenownership` opens a chest menu (works without the client mod) with every markable item in your inventory: click one to mark it as yours, click again to remove the mark. Same switches as the command (`allowCommand`).
 
